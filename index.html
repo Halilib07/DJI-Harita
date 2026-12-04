@@ -127,7 +127,7 @@
           "Tür: " + safe(pole.type) + "<br>" +
           "ENH: " + safe(pole.enh || "-")
         );
-        allPoints.push(point);
+        // Direk koordinatları başlangıç zoom sınırını genişletmez; odak uçuş rotasında kalır.
         renderedPoles++;
       });
 
