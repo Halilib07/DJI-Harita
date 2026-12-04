@@ -85,6 +85,8 @@
         showError("Bu paylaşımda görüntülenecek uçuş rotası bulunamadı.");
         return;
       }
+      const poles = Array.isArray(data.poles) ? data.poles : [];
+      const poleRenderer = L.canvas({ padding: 0.5 });
       let allPoints = [];
       let rendered = 0;
       routes.forEach((route,index) => {
@@ -103,11 +105,39 @@
         showError("Harita kaydı bulundu ancak GPS noktaları tanınan biçimde değil.");
         return;
       }
+
+      let renderedPoles = 0;
+      poles.forEach(pole => {
+        const point = asLatLng(pole);
+        if (!point) return;
+        const isOg = String(pole.type || "").toUpperCase() === "OG";
+        const marker = L.circleMarker(point, {
+          renderer: poleRenderer,
+          radius: 5,
+          color: "#ffffff",
+          weight: 1,
+          fillColor: isOg ? "#f97316" : "#06b6d4",
+          fillOpacity: 0.95
+        }).addTo(map);
+        const safe = value => String(value ?? "").replace(/[&<>"']/g, c => ({
+          "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+        }[c]));
+        marker.bindPopup(
+          "<b>Direk " + safe(pole.n) + "</b><br>" +
+          "Tür: " + safe(pole.type) + "<br>" +
+          "ENH: " + safe(pole.enh || "-")
+        );
+        allPoints.push(point);
+        renderedPoles++;
+      });
+
       map.fitBounds(L.latLngBounds(allPoints).pad(0.12));
       const report = data.report || {};
       const date = report.date ? " • " + report.date : "";
-      subtitleEl.textContent = "Paylaşılan uçuş rotaları" + date;
-      statusEl.textContent = rendered + " uçuş rotası görüntüleniyor. Paylaşım bitişi: " + expiry.toLocaleString("tr-TR");
+      const area = report.selectedAob ? " • " + report.selectedAob : "";
+      subtitleEl.textContent = "Paylaşılan uçuş rotaları ve direkler" + date + area;
+      statusEl.textContent = rendered + " uçuş rotası ve " + renderedPoles +
+        " direk görüntüleniyor. Paylaşım bitişi: " + expiry.toLocaleString("tr-TR");
       statusEl.classList.add("ok");
     } catch (error) {
       console.error(error);
