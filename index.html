@@ -131,7 +131,25 @@
         renderedPoles++;
       });
 
-      map.fitBounds(L.latLngBounds(allPoints).pad(0.12));
+      // İlk açılış odağı yalnızca uçuş rotalarının GPS noktalarından hesaplanır.
+      // Mobil tarayıcıda harita boyutu kesinleşmeden fitBounds çağrılmasını önle.
+      const flightBounds = L.latLngBounds(allPoints);
+      const focusFlightArea = () => {
+        map.invalidateSize(true);
+        if (flightBounds.isValid()) {
+          map.fitBounds(flightBounds, {
+            padding: [28, 28],
+            maxZoom: 17,
+            animate: false
+          });
+          if (flightBounds.getNorthEast().equals(flightBounds.getSouthWest())) {
+            map.setView(flightBounds.getCenter(), 16, { animate: false });
+          }
+        }
+      };
+      map.whenReady(() => {
+        requestAnimationFrame(() => requestAnimationFrame(focusFlightArea));
+      });
       const report = data.report || {};
       const date = report.date ? " • " + report.date : "";
       const area = report.selectedAob ? " • " + report.selectedAob : "";
