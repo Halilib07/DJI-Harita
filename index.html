@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101820">
+  <title>DJI Uçuş Haritası</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#101820;color:#edf2f5;font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+    header{padding:16px 18px;background:#182630;border-bottom:1px solid #30424e}h1{font-size:19px;margin:0 0 5px}#subtitle{color:#aebdc7;font-size:13px}
+    #status{margin:12px 14px;padding:12px 14px;border-radius:10px;background:#233440;color:#eaf2f6;line-height:1.5}
+    #map{height:calc(100dvh - 125px);min-height:360px;width:100%;background:#dce4e8}
+    .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#182630;color:#edf2f5}.leaflet-control-attribution{font-size:10px}
+    .error{background:#512d2d!important}.ok{background:#174536!important}
+  </style>
+</head>
+<body>
+<header><h1>DJI Uçuş Haritası</h1><div id="subtitle">Paylaşılan uçuş rotası</div></header>
+<div id="status">Harita bilgileri yükleniyor…</div>
+<div id="map" aria-label="Uçuş rotası haritası"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+  import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAaB6ye_peGtxCqe18FUpwrl-oOPcRV_rY",
+    authDomain: "dji-ucus-analiz.firebaseapp.com",
+    projectId: "dji-ucus-analiz",
+    storageBucket: "dji-ucus-analiz.firebasestorage.app",
+    messagingSenderId: "605433491081",
+    appId: "1:605433491081:web:1e1285cefe796b9e7ae058"
+  };
+
+  const statusEl = document.getElementById("status");
+  const subtitleEl = document.getElementById("subtitle");
+  const map = L.map("map").setView([36.597,30.042], 10);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(map);
+
+  function showError(message) {
+    statusEl.textContent = message;
+    statusEl.classList.add("error");
+  }
+  function asLatLng(point) {
+    if (Array.isArray(point) && point.length >= 2) {
+      const lat = Number(point[0]), lng = Number(point[1]);
+      return Number.isFinite(lat) && Number.isFinite(lng) ? [lat,lng] : null;
+    }
+    if (!point || typeof point !== "object") return null;
+    const lat = Number(point.lat ?? point.latitude ?? point.Latitude ?? point.LAT);
+    const lng = Number(point.lng ?? point.lon ?? point.longitude ?? point.Longitude ?? point.LON);
+    return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat)<=90 && Math.abs(lng)<=180 ? [lat,lng] : null;
+  }
+  function routePoints(route) {
+    const raw = route.points ?? route.coordinates ?? route.path ?? route.gpsPoints ?? route.gps ?? [];
+    if (!Array.isArray(raw)) return [];
+    return raw.map(asLatLng).filter(Boolean);
+  }
+
+  async function loadSharedMap() {
+    const id = new URLSearchParams(location.search).get("id");
+    if (!id || !/^[A-Za-z0-9_-]{8,128}$/.test(id)) {
+      showError("Geçersiz veya eksik harita bağlantısı. Paylaşım bağlantısını kontrol edin.");
+      return;
+    }
+    try {
+      const app = initializeApp(firebaseConfig);
+      const db = getFirestore(app);
+      const snapshot = await getDoc(doc(db, "flightMaps", id));
+      if (!snapshot.exists()) {
+        showError("Bu harita bulunamadı. Paylaşım süresi dolmuş veya bağlantı geçersiz olabilir.");
+        return;
+      }
+      const data = snapshot.data();
+      const expiry = data.expiresAt?.toDate ? data.expiresAt.toDate() : new Date(data.expiresAt);
+      if (!Number.isFinite(expiry.getTime()) || expiry <= new Date()) {
+        showError("Bu haritanın 10 günlük paylaşım süresi dolmuş.");
+        return;
+      }
+      const routes = Array.isArray(data.routes) ? data.routes : [];
+      if (!routes.length) {
+        showError("Bu paylaşımda görüntülenecek uçuş rotası bulunamadı.");
+        return;
+      }
+      let allPoints = [];
+      let rendered = 0;
+      routes.forEach((route,index) => {
+        const points = routePoints(route);
+        if (!points.length) return;
+        const color = /^#[0-9a-f]{6}$/i.test(route.color || "") ? route.color : ["#f97316","#22c55e","#38bdf8","#e879f9","#facc15"][index%5];
+        const name = route.fileName || route.filename || route.name || ("Uçuş " + (index+1));
+        const line = L.polyline(points,{color,weight:4,opacity:.9}).addTo(map);
+        line.bindPopup("<b>" + String(name).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])) + "</b><br>" + points.length + " GPS noktası");
+        L.circleMarker(points[0],{radius:7,color:"#fff",weight:2,fillColor:"#16a34a",fillOpacity:1}).addTo(map).bindPopup("Uçuş başlangıcı");
+        L.circleMarker(points[points.length-1],{radius:7,color:"#fff",weight:2,fillColor:"#dc2626",fillOpacity:1}).addTo(map).bindPopup("Uçuş bitişi");
+        allPoints = allPoints.concat(points);
+        rendered++;
+      });
+      if (!rendered) {
+        showError("Harita kaydı bulundu ancak GPS noktaları tanınan biçimde değil.");
+        return;
+      }
+      map.fitBounds(L.latLngBounds(allPoints).pad(0.12));
+      const report = data.report || {};
+      const date = report.date ? " • " + report.date : "";
+      subtitleEl.textContent = "Paylaşılan uçuş rotaları" + date;
+      statusEl.textContent = rendered + " uçuş rotası görüntüleniyor. Paylaşım bitişi: " + expiry.toLocaleString("tr-TR");
+      statusEl.classList.add("ok");
+    } catch (error) {
+      console.error(error);
+      showError("Harita yüklenemedi. İnternet bağlantısını kontrol edin veya bağlantıyı daha sonra tekrar açın.");
+    }
+  }
+  loadSharedMap();
+</script>
+</body>
+</html>
