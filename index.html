@@ -2,166 +2,109 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101820">
-  <title>DJI Uçuş Haritası</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07131d">
+  <meta name="description" content="DJI uçuş rotası, canlı uçuş simülasyonu ve saha raporu haritası">
+  <title>DJI | Uçuş Operasyon Raporu</title>
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="preconnect" href="https://server.arcgisonline.com">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
-    :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#101820;color:#edf2f5;font:15px system-ui,-apple-system,Segoe UI,sans-serif}
-    header{padding:16px 18px;background:#182630;border-bottom:1px solid #30424e}h1{font-size:19px;margin:0 0 5px}#subtitle{color:#aebdc7;font-size:13px}
-    #status{margin:12px 14px;padding:12px 14px;border-radius:10px;background:#233440;color:#eaf2f6;line-height:1.5}
-    #map{height:calc(100dvh - 125px);min-height:360px;width:100%;background:#dce4e8}
-    .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#182630;color:#edf2f5}.leaflet-control-attribution{font-size:10px}
-    .error{background:#512d2d!important}.ok{background:#174536!important}
+    :root{color-scheme:dark;--bg:#07131d;--panel:rgba(9,24,35,.91);--line:rgba(83,220,218,.32);--cyan:#48e0dc;--muted:#a5b9c6;--white:#f2f8fb;--green:#28dc7d;--red:#ff555d}
+    *{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--white);font:14px Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+    #map{position:absolute;inset:0;background:#0b1923}.leaflet-container{background:#0b1923}.leaflet-control-attribution{font-size:9px!important;background:rgba(4,13,20,.72)!important;color:#b7c8d1!important}.leaflet-control-attribution a{color:#70d9d7!important}
+    .topbar{position:absolute;z-index:700;top:env(safe-area-inset-top,0px);left:0;right:0;min-height:64px;padding:11px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;background:linear-gradient(180deg,rgba(4,13,20,.96),rgba(4,13,20,.72));border-bottom:1px solid rgba(72,224,220,.25);backdrop-filter:blur(14px)}
+    .brand{display:flex;align-items:center;gap:11px;min-width:0}.brand-mark{width:38px;height:38px;border:1px solid var(--line);border-radius:12px;display:grid;place-items:center;color:var(--cyan);background:rgba(72,224,220,.08);font-size:20px;box-shadow:0 0 22px rgba(72,224,220,.12)}
+    h1{font-size:14px;letter-spacing:.13em;margin:0;font-weight:800}.eyebrow{font-size:9px;letter-spacing:.2em;color:var(--cyan);font-weight:800;margin-bottom:4px}.subline{font-size:11px;color:#9fb2bf;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(55vw,620px)}
+    .live-pill{display:flex;align-items:center;gap:7px;border:1px solid rgba(40,220,125,.32);background:rgba(40,220,125,.09);padding:7px 11px;border-radius:30px;color:#aaf4cb;font-size:10px;font-weight:800;letter-spacing:.1em;white-space:nowrap}.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);animation:pulse 1.5s infinite}
+    @keyframes pulse{50%{opacity:.35;box-shadow:0 0 2px var(--green)}}
+    .status{position:absolute;z-index:650;top:78px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 30px);padding:8px 14px;border:1px solid rgba(72,224,220,.2);border-radius:30px;background:rgba(7,19,29,.84);color:#d4e4eb;font-size:11px;backdrop-filter:blur(12px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.status.error{border-color:#ff555d66;color:#ffd0d2}.status.ok{color:#aaf4cb}
+    .hud{position:absolute;z-index:600;top:122px;left:14px;display:flex;flex-direction:column;gap:9px;width:min(340px,calc(100vw - 28px));pointer-events:none}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;border:1px solid var(--line);border-radius:13px;overflow:hidden;background:rgba(72,224,220,.2);box-shadow:0 10px 35px #0005;backdrop-filter:blur(16px)}
+    .stat{min-width:0;padding:10px 9px;background:var(--panel)}.stat-label{font-size:8px;letter-spacing:.12em;color:#91a9b7;text-transform:uppercase;white-space:nowrap}.stat-value{font-size:17px;font-weight:800;letter-spacing:-.04em;margin-top:5px;font-variant-numeric:tabular-nums}.stat-unit{font-size:9px;color:var(--cyan);font-weight:700;margin-left:3px}
+    .direction{width:clamp(142px,21vw,190px);aspect-ratio:1;border:1px solid rgba(72,224,220,.38);border-radius:50%;position:relative;align-self:flex-start;background:radial-gradient(circle,rgba(17,42,55,.94) 0 26%,rgba(8,23,34,.88) 27% 60%,rgba(8,23,34,.56) 61% 100%);box-shadow:0 0 28px rgba(0,0,0,.42),inset 0 0 25px rgba(72,224,220,.08);backdrop-filter:blur(12px);pointer-events:auto}
+    .direction:before,.direction:after{content:"";position:absolute;background:rgba(112,160,177,.22)}.direction:before{width:1px;top:8%;bottom:8%;left:50%}.direction:after{height:1px;left:8%;right:8%;top:50%}
+    .dir-label{position:absolute;font-size:8px;letter-spacing:.13em;color:#7895a5;font-weight:800}.dir-n{top:7%;left:50%;transform:translateX(-50%)}.dir-e{right:7%;top:50%;transform:translateY(-50%)}.dir-s{bottom:7%;left:50%;transform:translateX(-50%)}.dir-w{left:7%;top:50%;transform:translateY(-50%)}
+    .arrow{position:absolute;width:22px;height:39px;display:flex;align-items:center;justify-content:center;color:#a9bbc5;opacity:.72;filter:drop-shadow(0 0 3px #000)}.arrow svg{width:100%;height:100%;overflow:visible}.arrow.active{opacity:1;filter:drop-shadow(0 0 8px currentColor)}.arrow.up{top:17%;left:calc(50% - 11px)}.arrow.right{right:17%;top:calc(50% - 11px);transform:rotate(90deg)}.arrow.down{bottom:17%;left:calc(50% - 11px);transform:rotate(180deg)}.arrow.left{left:17%;top:calc(50% - 11px);transform:rotate(-90deg)}
+    .arrow.up.active,.arrow.right.active{color:var(--green)}.arrow.down.active,.arrow.left.active{color:var(--red)}
+    .speed{position:absolute;min-width:34px;text-align:center;font-size:9px;font-weight:900;color:#fff;text-shadow:0 1px 5px #000;line-height:1.15}.speed small{display:block;font-size:6px;letter-spacing:.08em;color:#b8cbd4;font-weight:700}.speed.n{top:5%;left:50%;transform:translate(-50%,-2px)}.speed.e{right:3%;top:50%;transform:translateY(-50%)}.speed.s{bottom:4%;left:50%;transform:translate(-50%,2px)}.speed.w{left:3%;top:50%;transform:translateY(-50%)}
+    .drone{position:absolute;width:48px;height:48px;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;filter:drop-shadow(0 0 8px rgba(72,224,220,.45))}
+    .bottom{position:absolute;z-index:700;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));padding:11px 14px 10px;border:1px solid var(--line);border-radius:16px;background:rgba(7,20,30,.94);box-shadow:0 15px 45px #0007;backdrop-filter:blur(18px)}
+    .play-head{display:flex;align-items:center;gap:10px}.play-title{font-size:9px;letter-spacing:.15em;color:var(--cyan);font-weight:900;white-space:nowrap}.route-select{min-width:0;max-width:38%;border:1px solid #36515f;border-radius:8px;background:#102431;color:#eaf4f8;padding:7px 9px;font-size:11px;outline:none}.controls{display:flex;align-items:center;gap:6px;margin-left:auto}
+    button{font:inherit;color:#eaf4f8;border:1px solid #385564;background:#132b39;border-radius:9px;min-width:34px;height:32px;padding:0 9px;cursor:pointer}button:hover,button:focus-visible{border-color:var(--cyan);color:var(--cyan)}button.primary{background:linear-gradient(135deg,#0c8e91,#155d70);border-color:#42d8d3;color:white;font-weight:900;min-width:42px}button.active{border-color:var(--cyan);color:var(--cyan);background:#16434a}
+    .timeline-row{display:flex;align-items:center;gap:10px;margin-top:9px}.time{font-size:10px;color:#b4c7d1;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:42px}.time.end{text-align:right}input[type=range]{flex:1;min-width:0;accent-color:var(--cyan);height:4px;cursor:pointer}
+    .map-tools{position:absolute;z-index:650;right:14px;top:122px;display:flex;flex-direction:column;gap:7px}.map-tool{width:38px;height:38px;border-radius:12px;background:rgba(7,20,30,.9);border-color:var(--line);font-size:16px;backdrop-filter:blur(12px)}
+    .legend{position:absolute;z-index:600;right:14px;top:170px;display:flex;flex-direction:column;gap:7px;padding:10px 12px;border:1px solid rgba(72,224,220,.22);border-radius:12px;background:rgba(7,20,30,.82);font-size:9px;color:#c1d0d8;backdrop-filter:blur(12px)}.legend span{display:flex;align-items:center;gap:7px}.dot{width:7px;height:7px;border-radius:50%}.dot.route{background:#48e0dc}.dot.og{background:#f97316}.dot.shared{background:#06b6d4}
+    .drone-map-icon{background:transparent;border:0}.drone-map-icon .craft{width:34px;height:34px;transform-origin:50% 50%;filter:drop-shadow(0 0 5px #00e5e5) drop-shadow(0 2px 3px #000);transition:transform .08s linear}
+    .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#102431;color:#edf6fa;border:1px solid #31505e}.leaflet-popup-content{font-size:12px;line-height:1.6}.leaflet-popup-content b{color:var(--cyan)}
+    @media(max-width:700px){.topbar{min-height:58px;padding:9px 12px}.brand-mark{width:34px;height:34px}.subline{max-width:48vw;font-size:10px}.live-pill{font-size:9px;padding:6px 8px}.status{top:68px;font-size:10px}.hud{top:108px;left:9px;width:min(290px,calc(100vw - 18px));gap:7px}.stats{grid-template-columns:repeat(3,1fr)}.stat{padding:8px 7px}.stat-value{font-size:15px}.stat-label{font-size:7px}.direction{width:clamp(138px,38vw,164px)}.map-tools{top:108px;right:9px}.legend{top:153px;right:9px;padding:8px 9px}.bottom{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));padding:9px 10px}.play-title{display:none}.route-select{max-width:45%;font-size:10px}.controls{gap:4px}.controls button{min-width:31px;height:30px;padding:0 7px}.timeline-row{gap:6px;margin-top:7px}.time{font-size:9px;min-width:36px}}
+    @media(max-width:390px){.live-pill{letter-spacing:0}.subline{max-width:43vw}.hud{width:calc(100vw - 18px)}.direction{width:138px}.legend{font-size:8px}.route-select{max-width:40%}}
   </style>
 </head>
 <body>
-<header><h1>DJI UÇUŞ RAPORU</h1><div id="subtitle">Uçuş rotası ve saha kayıtları</div></header>
-<div id="status">Harita bilgileri yükleniyor…</div>
-<div id="map" aria-label="Uçuş rotası haritası"></div>
+<div id="map" aria-label="DJI uçuş raporu haritası"></div>
+<header class="topbar">
+  <div class="brand"><div class="brand-mark">⌁</div><div><div class="eyebrow">FLIGHT INTELLIGENCE SYSTEM</div><h1>DJI UÇUŞ OPERASYON RAPORU</h1><div id="subtitle" class="subline">Uçuş rotası ve saha kayıtları</div></div></div>
+  <div class="live-pill"><i class="live-dot"></i><span>RAPOR HARİTASI</span></div>
+</header>
+<div id="status" class="status">Uçuş verileri güvenli bağlantı üzerinden yükleniyor…</div>
+<section class="hud" aria-label="Uçuş telemetrisi">
+  <div class="stats">
+    <div class="stat"><div class="stat-label">Uçuş mesafesi</div><div class="stat-value"><span id="distance">—</span><span class="stat-unit">KM</span></div></div>
+    <div class="stat"><div class="stat-label">İrtifa</div><div class="stat-value"><span id="altitude">—</span><span class="stat-unit">M</span></div></div>
+    <div class="stat"><div class="stat-label">Kalkış noktasına</div><div class="stat-value"><span id="homeDistance">—</span><span class="stat-unit">M</span></div></div>
+  </div>
+  <div class="direction" aria-label="Dört yönlü uçuş hız göstergesi">
+    <span class="dir-label dir-n">YUKARI</span><span class="dir-label dir-e">İLERİ</span><span class="dir-label dir-s">AŞAĞI</span><span class="dir-label dir-w">GERİ</span>
+    <div class="speed n" id="climbSpeed"></div><div class="speed e" id="forwardSpeed"></div><div class="speed s" id="descentSpeed"></div><div class="speed w" id="backwardSpeed"></div>
+    <div class="arrow up" id="climbArrow"><svg viewBox="0 0 24 40"><path d="M12 37V4M4 14L12 4l8 10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="arrow right" id="forwardArrow"><svg viewBox="0 0 24 40"><path d="M12 37V4M4 14L12 4l8 10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="arrow down" id="descentArrow"><svg viewBox="0 0 24 40"><path d="M12 37V4M4 14L12 4l8 10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="arrow left" id="backwardArrow"><svg viewBox="0 0 24 40"><path d="M12 37V4M4 14L12 4l8 10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <svg class="drone" viewBox="-34 -28 68 56" aria-hidden="true"><g fill="none" stroke="#f4fbff" stroke-width="2.8" stroke-linecap="round"><path d="M-5 -4L-22 -17M5 -4L22 -17M-5 4L-22 17M5 4L22 17"/><circle cx="-25" cy="-19" r="5"/><circle cx="25" cy="-19" r="5"/><circle cx="-25" cy="19" r="5"/><circle cx="25" cy="19" r="5"/></g><rect x="-8" y="-6" width="16" height="12" rx="5" fill="#e8f4fa"/><circle r="2" fill="#07131d"/></svg>
+  </div>
+</section>
+<div class="map-tools"><button id="fitBtn" class="map-tool" title="Uçuş rotasına odaklan">⌖</button><button id="poleBtn" class="map-tool active" title="Direkleri göster/gizle">▦</button><button id="fullBtn" class="map-tool" title="Tam ekran">⛶</button></div>
+<div class="legend"><span><i class="dot route"></i> Uçuş rotası</span><span><i class="dot og"></i> OG direk</span><span><i class="dot shared"></i> Müşterek direk</span></div>
+<section class="bottom" aria-label="Uçuş oynatma paneli">
+  <div class="play-head"><div class="play-title">UÇUŞ SİMÜLASYONU</div><select id="routeSelect" class="route-select" aria-label="Uçuş seç"></select><div class="controls"><button id="playBtn" class="primary" title="Oynat">▶</button><button id="speedBtn" title="Oynatma hızı">1×</button><button id="resetBtn" title="Başa al">↺</button></div></div>
+  <div class="timeline-row"><span id="currentTime" class="time">00:00</span><input id="timeline" type="range" min="0" max="1000" value="0" aria-label="Uçuş zaman çizelgesi"><span id="totalTime" class="time end">00:00</span></div>
+</section>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
   import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-
-  const firebaseConfig = {
-    apiKey: "AIzaSyAaB6ye_peGtxCqe18FUpwrl-oOPcRV_rY",
-    authDomain: "dji-ucus-analiz.firebaseapp.com",
-    projectId: "dji-ucus-analiz",
-    storageBucket: "dji-ucus-analiz.firebasestorage.app",
-    messagingSenderId: "605433491081",
-    appId: "1:605433491081:web:1e1285cefe796b9e7ae058"
-  };
-
-  const statusEl = document.getElementById("status");
-  const subtitleEl = document.getElementById("subtitle");
-  const map = L.map("map").setView([36.597,30.042], 10);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-  }).addTo(map);
-
-  function showError(message) {
-    statusEl.textContent = message;
-    statusEl.classList.add("error");
-  }
-  function asLatLng(point) {
-    if (Array.isArray(point) && point.length >= 2) {
-      const lat = Number(point[0]), lng = Number(point[1]);
-      return Number.isFinite(lat) && Number.isFinite(lng) ? [lat,lng] : null;
-    }
-    if (!point || typeof point !== "object") return null;
-    const lat = Number(point.lat ?? point.latitude ?? point.Latitude ?? point.LAT);
-    const lng = Number(point.lng ?? point.lon ?? point.longitude ?? point.Longitude ?? point.LON);
-    return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat)<=90 && Math.abs(lng)<=180 ? [lat,lng] : null;
-  }
-  function routePoints(route) {
-    const raw = route.points ?? route.coordinates ?? route.path ?? route.gpsPoints ?? route.gps ?? [];
-    if (!Array.isArray(raw)) return [];
-    return raw.map(asLatLng).filter(Boolean);
-  }
-
-  async function loadSharedMap() {
-    const id = new URLSearchParams(location.search).get("id");
-    if (!id || !/^[A-Za-z0-9_-]{8,128}$/.test(id)) {
-      showError("Geçersiz veya eksik harita bağlantısı. Paylaşım bağlantısını kontrol edin.");
-      return;
-    }
-    try {
-      const app = initializeApp(firebaseConfig);
-      const db = getFirestore(app);
-      const snapshot = await getDoc(doc(db, "flightMaps", id));
-      if (!snapshot.exists()) {
-        showError("Bu harita bulunamadı. Paylaşım süresi dolmuş veya bağlantı geçersiz olabilir.");
-        return;
-      }
-      const data = snapshot.data();
-      const expiry = data.expiresAt?.toDate ? data.expiresAt.toDate() : new Date(data.expiresAt);
-      if (!Number.isFinite(expiry.getTime()) || expiry <= new Date()) {
-        showError("Bu haritanın 10 günlük paylaşım süresi dolmuş.");
-        return;
-      }
-      const routes = Array.isArray(data.routes) ? data.routes : [];
-      if (!routes.length) {
-        showError("Bu paylaşımda görüntülenecek uçuş rotası bulunamadı.");
-        return;
-      }
-      const poles = Array.isArray(data.poles) ? data.poles : [];
-      const poleRenderer = L.canvas({ padding: 0.5 });
-      let allPoints = [];
-      let rendered = 0;
-      routes.forEach((route,index) => {
-        const points = routePoints(route);
-        if (!points.length) return;
-        const color = /^#[0-9a-f]{6}$/i.test(route.color || "") ? route.color : ["#f97316","#22c55e","#38bdf8","#e879f9","#facc15"][index%5];
-        const name = route.fileName || route.filename || route.name || ("Uçuş " + (index+1));
-        const line = L.polyline(points,{color,weight:4,opacity:.9}).addTo(map);
-        line.bindPopup("<b>" + String(name).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])) + "</b><br>" + points.length + " GPS noktası");
-        L.circleMarker(points[0],{radius:7,color:"#fff",weight:2,fillColor:"#16a34a",fillOpacity:1}).addTo(map).bindPopup("Uçuş başlangıcı");
-        L.circleMarker(points[points.length-1],{radius:7,color:"#fff",weight:2,fillColor:"#dc2626",fillOpacity:1}).addTo(map).bindPopup("Uçuş bitişi");
-        allPoints = allPoints.concat(points);
-        rendered++;
-      });
-      if (!rendered) {
-        showError("Harita kaydı bulundu ancak GPS noktaları tanınan biçimde değil.");
-        return;
-      }
-
-      let renderedPoles = 0;
-      poles.forEach(pole => {
-        const point = asLatLng(pole);
-        if (!point) return;
-        const isOg = String(pole.type || "").toUpperCase() === "OG";
-        const marker = L.circleMarker(point, {
-          renderer: poleRenderer,
-          radius: 5,
-          color: "#ffffff",
-          weight: 1,
-          fillColor: isOg ? "#f97316" : "#06b6d4",
-          fillOpacity: 0.95
-        }).addTo(map);
-        const safe = value => String(value ?? "").replace(/[&<>"']/g, c => ({
-          "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-        }[c]));
-        marker.bindPopup(
-          "<b>Direk " + safe(pole.n) + "</b><br>" +
-          "Tür: " + safe(pole.type) + "<br>" +
-          "ENH: " + safe(pole.enh || "-")
-        );
-        // Direk koordinatları başlangıç zoom sınırını genişletmez; odak uçuş rotasında kalır.
-        renderedPoles++;
-      });
-
-      // İlk açılış odağı yalnızca uçuş rotalarının GPS noktalarından hesaplanır.
-      // Mobil tarayıcıda harita boyutu kesinleşmeden fitBounds çağrılmasını önle.
-      const flightBounds = L.latLngBounds(allPoints);
-      const focusFlightArea = () => {
-        map.invalidateSize(true);
-        if (flightBounds.isValid()) {
-          map.fitBounds(flightBounds, {
-            padding: [28, 28],
-            maxZoom: 17,
-            animate: false
-          });
-          if (flightBounds.getNorthEast().equals(flightBounds.getSouthWest())) {
-            map.setView(flightBounds.getCenter(), 16, { animate: false });
-          }
-        }
-      };
-      map.whenReady(() => {
-        requestAnimationFrame(() => requestAnimationFrame(focusFlightArea));
-      });
-      const report = data.report || {};
-      const date = report.date ? " • " + report.date : "";
-      const area = report.selectedAob ? " • " + report.selectedAob : "";
-      subtitleEl.textContent = "Paylaşılan uçuş rotaları ve direkler" + date + area;
-      statusEl.textContent = rendered + " uçuş rotası ve " + renderedPoles +
-        " direk görüntüleniyor. Paylaşım bitişi: " + expiry.toLocaleString("tr-TR");
-      statusEl.classList.add("ok");
-    } catch (error) {
-      console.error(error);
-      showError("Harita yüklenemedi. İnternet bağlantısını kontrol edin veya bağlantıyı daha sonra tekrar açın.");
-    }
-  }
+  const firebaseConfig={apiKey:"AIzaSyAaB6ye_peGtxCqe18FUpwrl-oOPcRV_rY",authDomain:"dji-ucus-analiz.firebaseapp.com",projectId:"dji-ucus-analiz",storageBucket:"dji-ucus-analiz.firebasestorage.app",messagingSenderId:"605433491081",appId:"1:605433491081:web:1e1285cefe796b9e7ae058"};
+  const $=id=>document.getElementById(id), statusEl=$("status"), map=L.map("map",{zoomControl:false,preferCanvas:true}).setView([36.597,30.042],10);
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles © Esri"}).addTo(map);
+  let routes=[],poles=[],activeIndex=0,frame=0,playing=false,lastTick=0,rate=1,marker=null,activeLine=null,routeLines=[],poleLayers=[],activePoints=[],cumulative=[],duration=0,showPoles=true;
+  const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const setStatus=(msg,type="")=>{statusEl.textContent=msg;statusEl.className="status "+type};
+  function asPoint(p){if(!p||typeof p!=="object")return null;const lat=Number(p.lat??p.latitude),lng=Number(p.lng??p.lon??p.longitude);if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return null;return{lat,lng,alt:Number(p.alt??p.altitude??0),speed:Number(p.speed??p.speedKmh??0),vertical:Number(p.vertical??p.verticalSpeedKmh??0),time:Number(p.time??p.flightTimeSeconds??0)}}
+  function routePoints(route){const raw=route.points??route.coordinates??route.path??route.gpsPoints??route.gps??[];return Array.isArray(raw)?raw.map(asPoint).filter(Boolean):[]}
+  function distance(a,b){const rad=x=>x*Math.PI/180,R=6371000,dLat=rad(b.lat-a.lat),dLon=rad(b.lng-a.lng),v=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;return 2*R*Math.atan2(Math.sqrt(v),Math.sqrt(1-v))}
+  function bearing(a,b){const r=x=>x*Math.PI/180,dL=r(b.lng-a.lng),y=Math.sin(dL)*Math.cos(r(b.lat)),x=Math.cos(r(a.lat))*Math.sin(r(b.lat))-Math.sin(r(a.lat))*Math.cos(r(b.lat))*Math.cos(dL);return(Math.atan2(y,x)*180/Math.PI+360)%360}
+  function fmtTime(s){s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+  function fmtDist(m){return m>=1000?(m/1000).toFixed(2)+" km":Math.round(m)+" m"}
+  function interpolate(a,b,t,key){return a[key]+(b[key]-a[key])*t}
+  function makeDroneIcon(deg=0){return L.divIcon({className:"drone-map-icon",html:'<div class="craft" style="transform:rotate('+deg+'deg)"><svg viewBox="0 0 40 40" width="34" height="34"><g fill="none" stroke="#eaffff" stroke-width="2.5" stroke-linecap="round"><path d="M17 17L7 7M23 17L33 7M17 23L7 33M23 23L33 33"/><circle cx="6" cy="6" r="4"/><circle cx="34" cy="6" r="4"/><circle cx="6" cy="34" r="4"/><circle cx="34" cy="34" r="4"/></g><path d="M20 8L27 29L20 25L13 29Z" fill="#48e0dc" stroke="#fff" stroke-width="1.2"/></svg></div>',iconSize:[38,38],iconAnchor:[19,19]})}
+  function updateIndicator(vertical,horizontal){const climb=Math.max(0,vertical),descent=Math.max(0,-vertical),forward=Math.max(0,horizontal);const vals=[["climb",climb],["forward",forward],["descent",descent],["backward",0]];for(const [key,val] of vals){const active=val>.15;$ (key+"Arrow").classList.toggle("active",active);$(key+"Speed").innerHTML=active?val.toFixed(1)+'<small>km/h</small>':""}}
+  function setupActiveRoute(index){activeIndex=Math.max(0,Math.min(index,routes.length-1));activePoints=routePoints(routes[activeIndex]);if(!activePoints.length)return;const points=activePoints.map(p=>[p.lat,p.lng]);if(activeLine)map.removeLayer(activeLine);activeLine=L.polyline(points,{color:"#48e0dc",weight:4,opacity:.95}).addTo(map);cumulative=[0];for(let i=1;i<activePoints.length;i++)cumulative.push(cumulative[i-1]+distance(activePoints[i-1],activePoints[i]));duration=Math.max(0,activePoints[activePoints.length-1].time-activePoints[0].time);if(duration<=0)duration=Math.max(1,activePoints.length-1);frame=0;const select=$("routeSelect");select.value=String(activeIndex);$("timeline").value=0;$("currentTime").textContent="00:00";$("totalTime").textContent=fmtTime(duration);if(marker)map.removeLayer(marker);marker=L.marker(points[0],{icon:makeDroneIcon(activePoints.length>1?bearing(activePoints[0],activePoints[1]):0),zIndexOffset:1000,interactive:false}).addTo(map);updateAt(0);map.invalidateSize(true)}
+  function pointAt(progress){const last=activePoints.length-1;if(last<=0)return{point:activePoints[0],index:0,t:0};const target=progress*last,index=Math.min(last-1,Math.floor(target)),t=target-index,a=activePoints[index],b=activePoints[index+1];return{point:{lat:interpolate(a,b,t,"lat"),lng:interpolate(a,b,t,"lng"),alt:interpolate(a,b,t,"alt"),speed:interpolate(a,b,t,"speed"),vertical:interpolate(a,b,t,"vertical"),time:interpolate(a,b,t,"time")},index,t}}
+  function updateAt(progress){if(!activePoints.length)return;const {point,index,t}=pointAt(Math.max(0,Math.min(1,progress))),home=activePoints[0],next=activePoints[Math.min(index+1,activePoints.length-1)],heading=bearing(point,next);if(marker){marker.setLatLng([point.lat,point.lng]);marker.setIcon(makeDroneIcon(heading))}const travelled=interpolate(cumulative[index]??0,cumulative[index+1]??cumulative[index]??0,t);$("distance").textContent=(travelled/1000).toFixed(2);$("altitude").textContent=Math.max(0,point.alt).toFixed(0);$("homeDistance").textContent=fmtDist(distance(home,point));updateIndicator(point.vertical,point.speed);const elapsed=duration*progress;$("currentTime").textContent=fmtTime(elapsed);$("timeline").value=Math.round(progress*1000)}
+  function setProgress(value){updateAt(value/1000)}
+  function stop(){playing=false;$("playBtn").textContent="▶";$("playBtn").title="Oynat"}
+  function tick(ts){if(!playing)return;if(!lastTick)lastTick=ts;const delta=(ts-lastTick)/1000*rate;lastTick=ts;const p=Math.min(1,frame+delta/Math.max(duration,.1));frame=p;updateAt(frame);if(frame>=1){stop();return}requestAnimationFrame(tick)}
+  function togglePlay(){if(!activePoints.length)return;if(playing){stop();return}if(frame>=1)frame=0;playing=true;lastTick=0;$("playBtn").textContent="Ⅱ";$("playBtn").title="Duraklat";requestAnimationFrame(tick)}
+  function renderPoles(){poleLayers.forEach(x=>map.removeLayer(x));poleLayers=[];if(!showPoles)return;poles.forEach(p=>{const q=asPoint(p);if(!q)return;const og=String(p.type||"").toUpperCase()==="OG",m=L.circleMarker([q.lat,q.lng],{radius:5,color:"#fff",weight:1,fillColor:og?"#f97316":"#06b6d4",fillOpacity:.96}).addTo(map);m.bindPopup("<b>Direk "+safe(p.n)+"</b><br>Tür: "+safe(p.type)+"<br>ENH: "+safe(p.enh||"-"));poleLayers.push(m)})}
+  function focus(){if(!activePoints.length)return;map.fitBounds(L.latLngBounds(activePoints.map(p=>[p.lat,p.lng])),{padding:[35,35],maxZoom:17,animate:true})}
+  $("timeline").addEventListener("input",e=>{stop();frame=Number(e.target.value)/1000;setProgress(Number(e.target.value))});
+  $("playBtn").addEventListener("click",togglePlay);$("resetBtn").addEventListener("click",()=>{stop();frame=0;updateAt(0)});
+  $("speedBtn").addEventListener("click",()=>{const levels=[1,2,4,8];rate=levels[(levels.indexOf(rate)+1)%levels.length];$("speedBtn").textContent=rate+"×";$("speedBtn").classList.add("active")});
+  $("routeSelect").addEventListener("change",e=>{stop();setupActiveRoute(Number(e.target.value))});
+  $("fitBtn").addEventListener("click",focus);$("poleBtn").addEventListener("click",()=>{showPoles=!showPoles;$("poleBtn").classList.toggle("active",showPoles);renderPoles()});
+  $("fullBtn").addEventListener("click",async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch(_){}});document.addEventListener("fullscreenchange",()=>{$("fullBtn").textContent=document.fullscreenElement?"×":"⛶";map.invalidateSize(true)});
+  async function loadSharedMap(){const id=new URLSearchParams(location.search).get("id");if(!id||!/^[A-Za-z0-9_-]{8,128}$/.test(id)){setStatus("Geçersiz veya eksik harita bağlantısı. Paylaşım bağlantısını kontrol edin.","error");return}try{const app=initializeApp(firebaseConfig),db=getFirestore(app),snap=await getDoc(doc(db,"flightMaps",id));if(!snap.exists()){setStatus("Bu harita bulunamadı. Paylaşım süresi dolmuş veya bağlantı geçersiz olabilir.","error");return}const data=snap.data(),expiry=data.expiresAt?.toDate?data.expiresAt.toDate():new Date(data.expiresAt);if(!Number.isFinite(expiry.getTime())||expiry<=new Date()){setStatus("Bu haritanın 10 günlük paylaşım süresi dolmuş.","error");return}routes=Array.isArray(data.routes)?data.routes:[];poles=Array.isArray(data.poles)?data.poles:[];const valid=routes.map((r,i)=>({r,i,p:routePoints(r)})).filter(x=>x.p.length);if(!valid.length){setStatus("Bu paylaşımda görüntülenecek geçerli uçuş rotası bulunamadı.","error");return}routes=valid.map(x=>x.r);routes.forEach((r,i)=>{const pts=routePoints(r),line=L.polyline(pts.map(p=>[p.lat,p.lng]),{color:/^#[0-9a-f]{6}$/i.test(r.color||"")?r.color:"#48e0dc",weight:3,opacity:.62}).addTo(map);routeLines.push(line);const name=r.fileName||r.filename||r.name||("Uçuş "+(i+1));const opt=document.createElement("option");opt.value=String(i);opt.textContent=name; $("routeSelect").appendChild(opt);L.circleMarker([pts[0].lat,pts[0].lng],{radius:6,color:"#fff",weight:2,fillColor:"#16a34a",fillOpacity:1}).addTo(map).bindPopup("Uçuş başlangıcı");L.circleMarker([pts[pts.length-1].lat,pts[pts.length-1].lng],{radius:6,color:"#fff",weight:2,fillColor:"#dc2626",fillOpacity:1}).addTo(map).bindPopup("Uçuş bitişi")});renderPoles();setupActiveRoute(0);focus();const report=data.report||{},date=report.date?" • "+report.date:"",area=report.selectedAob?" • "+report.selectedAob:"";$("subtitle").textContent="Paylaşılan uçuş rotaları ve saha direkleri"+date+area;const count=routes.reduce((n,r)=>n+routePoints(r).length,0);const old=!routePoints(routes[0]).some(p=>p.time||p.speed||p.vertical);setStatus(routes.length+" uçuş rotası • "+count.toLocaleString("tr-TR")+" GPS noktası • "+poles.length+" direk • "+(old?"Eski kayıtta hız telemetrisi bulunmuyor":"Uçuş simülasyonu hazır")+" • Bitiş: "+expiry.toLocaleString("tr-TR"),"ok")}catch(err){console.error(err);setStatus("Harita yüklenemedi. İnternet bağlantısını kontrol edin veya bağlantıyı daha sonra tekrar açın.","error")}}
   loadSharedMap();
 </script>
 </body>
