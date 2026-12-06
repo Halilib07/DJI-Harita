@@ -288,7 +288,7 @@
     }catch(err){
       console.error("DJI-Harita yükleme hatası:",err);
       const code=String(err?.code||err?.name||"unknown");
-      const message=String(err?.message||"Ayrıntı alınamadı").replace(/https?:\\/\\/\\S+/g,"").slice(0,150);
+      const message=String(err?.message||"Ayrıntı alınamadı").slice(0,150);
       let advice="Ayrıntı: "+message;
       if(code.includes("permission-denied"))advice="Firestore okuma izni reddedildi; flightMaps/{id} için herkese açık get kuralını kontrol edin.";
       else if(code.includes("unavailable")||code.includes("network")||code.includes("deadline"))advice="Firebase sunucusuna erişilemiyor; bağlantı veya Firebase erişimi başarısız.";
