@@ -114,6 +114,52 @@
       .direction .speed.w{left:-9px;top:57px}
     }
 
+  
+    /* Tablet ve masaüstü: panelleri ve telemetri yazılarını ekranla birlikte büyüt. */
+    @media(min-width:601px){
+      .top-panel{
+        top:14px;left:50%;transform:translateX(-50%);
+        width:calc(100vw - 32px);max-width:900px;min-height:64px;
+        gap:9px;padding:8px 10px
+      }
+      .stat{padding:7px 10px}
+      .stat-label{font-size:10px}
+      .stat-value{font-size:17px;margin-top:3px}
+      .stat-unit{font-size:10px;margin-left:3px}
+      .map-tools{gap:6px;padding-left:9px}
+      .map-tool{width:36px;height:38px;flex-basis:36px;font-size:18px}
+      .direction{top:88px;right:18px;width:190px;height:190px}
+      .bottom{
+        left:50%;right:auto;transform:translateX(-50%);
+        width:min(760px,calc(100vw - 48px));
+        bottom:16px;padding:11px 15px
+      }
+      .route-select{max-width:34%;font-size:13px;padding:7px 9px}
+      .controls{gap:7px}
+      .controls button{min-width:37px;height:36px;padding:0 10px;font-size:14px}
+      .timeline-row{gap:10px;margin-top:8px}
+      .time{font-size:12px;min-width:46px}
+      .status{top:88px;font-size:12px;padding:8px 12px}
+    }
+    /* Geniş masaüstü ekranlarda daha ferah ve okunaklı görünüm. */
+    @media(min-width:1000px){
+      .top-panel{top:18px;width:calc(100vw - 64px);max-width:1120px;min-height:78px;padding:11px 14px;gap:14px}
+      .stat{padding:9px 14px}
+      .stat-label{font-size:12px}
+      .stat-value{font-size:22px;margin-top:4px}
+      .stat-unit{font-size:12px}
+      .map-tools{gap:8px;padding-left:13px}
+      .map-tool{width:44px;height:44px;flex-basis:44px;font-size:21px}
+      .direction{top:118px;right:28px;transform:scale(1.08);transform-origin:top right}
+      .bottom{width:min(900px,calc(100vw - 80px));bottom:22px;padding:14px 20px}
+      .route-select{font-size:14px;padding:9px 11px}
+      .controls{gap:9px}
+      .controls button{min-width:43px;height:42px;font-size:16px}
+      .timeline-row{gap:12px;margin-top:10px}
+      .time{font-size:13px;min-width:52px}
+      .status{top:108px;font-size:13px;padding:9px 14px}
+    }
+
   </style>
 </head>
 <body>
