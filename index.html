@@ -91,6 +91,11 @@
       font-variant-numeric:tabular-nums;
     }
     .direction .speed small{display:block;font-size:8px;font-weight:500;color:#dce9ed}
+    @keyframes arrowFlow{from{transform:translateY(2px) scale(.96);opacity:.78}to{transform:translateY(-2px) scale(1.06);opacity:1}}
+    @keyframes speedGlow{from{text-shadow:0 1px 3px #000,0 0 2px rgba(72,214,210,.25)}to{text-shadow:0 1px 3px #000,0 0 9px rgba(72,214,210,.9)}}
+    .direction .arrow.active svg{animation:arrowFlow .55s ease-in-out infinite alternate}
+    .direction .speed:not(:empty){animation:speedGlow .8s ease-in-out infinite alternate}
+    @media(prefers-reduced-motion:reduce){.direction .arrow.active svg,.direction .speed:not(:empty){animation:none}}
     .direction .speed.n{left:74px;top:2px}
     .direction .speed.e{right:-2px;top:81px}
     .direction .speed.s{left:74px;bottom:-1px}
@@ -108,7 +113,7 @@
       .direction .speed.w{left:-9px;top:57px}
     }
 
-  </style>e>
+  </style>
 </head>
 <body>
 <div id="map" aria-label="DJI uçuş raporu haritası"></div>
@@ -133,7 +138,7 @@
     <svg class="drone" viewBox="-34 -28 68 56" aria-hidden="true"><g fill="none" stroke="#f4fbff" stroke-width="2.8" stroke-linecap="round"><path d="M-5 -4L-22 -17M5 -4L22 -17M-5 4L-22 17M5 4L22 17"/><circle cx="-25" cy="-19" r="5"/><circle cx="25" cy="-19" r="5"/><circle cx="-25" cy="19" r="5"/><circle cx="25" cy="19" r="5"/></g><rect x="-8" y="-6" width="16" height="12" rx="5" fill="#e8f4fa"/><circle r="2" fill="#07131d"/></svg>
   </div>
 </section>
-<div class="map-tools"><button id="fitBtn" class="map-tool" title="Uçuş rotasına odaklan">⌖</button><button id="poleBtn" class="map-tool active" title="Direkleri göster/gizle">▦</button><button id="fullBtn" class="map-tool" title="Tam ekran">⛶</button></div>
+<div class="map-tools"><button id="fitBtn" class="map-tool" title="Uçuş rotasına odaklan" aria-label="Uçuş rotasına odaklan"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button><button id="poleBtn" class="map-tool active" title="Direkleri göster/gizle">▦</button><button id="fullBtn" class="map-tool" title="Tam ekran">⛶</button></div>
 <div class="legend"><span><i class="dot route"></i> Uçuş rotası</span><span><i class="dot og"></i> OG direk</span><span><i class="dot shared"></i> Müşterek direk</span></div>
 <section class="bottom" aria-label="Uçuş oynatma paneli">
   <div class="play-head"><div class="play-title">UÇUŞ SİMÜLASYONU</div><select id="routeSelect" class="route-select" aria-label="Uçuş seç"></select><div class="controls"><button id="playBtn" class="primary" title="Oynat">▶</button><button id="speedBtn" title="Oynatma hızı">1×</button><button id="resetBtn" title="Başa al">↺</button></div></div>
@@ -149,9 +154,9 @@
   let routes=[],poles=[],activeIndex=0,frame=0,playing=false,lastTick=0,rate=1,marker=null,activeLine=null,routeLines=[],poleLayers=[],activePoints=[],cumulative=[],duration=0,showPoles=true;
   const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const setStatus=(msg,type="")=>{statusEl.textContent=msg;statusEl.className="status "+type};
-  function asPoint(p){if(Array.isArray(p)&&p.length>=2){const lat=Number(p[0]),lng=Number(p[1]);return Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180?{lat,lng,alt:0,speed:0,vertical:0,time:0}:null}if(!p||typeof p!=="object")return null;const lat=Number(p.lat??p.latitude),lng=Number(p.lng??p.lon??p.longitude);if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return null;return{lat,lng,alt:Number(p.alt??p.altitude??0),speed:Number(p.speed??p.speedKmh??0),vertical:Number(p.vertical??p.verticalSpeedKmh??0),time:Number(p.time??p.flightTimeSeconds??0)}}
+  function asPoint(p){const num=v=>{const n=Number(v);return Number.isFinite(n)?n:0};if(Array.isArray(p)&&p.length>=2){const lat=Number(p[0]),lng=Number(p[1]);return Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180?{lat,lng,alt:0,speed:0,vertical:0,time:0}:null}if(!p||typeof p!=="object")return null;const lat=Number(p.lat??p.latitude),lng=Number(p.lng??p.lon??p.longitude);if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return null;return{lat,lng,alt:num(p.alt??p.altitude),speed:num(p.speed??p.speedKmh),vertical:num(p.vertical??p.verticalSpeedKmh),time:num(p.time??p.flightTimeSeconds)}}
   function routePoints(route){const raw=route.points??route.coordinates??route.path??route.gpsPoints??route.gps??[];return Array.isArray(raw)?raw.map(asPoint).filter(Boolean):[]}
-  function distance(a,b){const rad=x=>x*Math.PI/180,R=6371000,dLat=rad(b.lat-a.lat),dLon=rad(b.lng-a.lng),v=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;return 2*R*Math.atan2(Math.sqrt(v),Math.sqrt(1-v))}
+  function distance(a,b){const rad=x=>x*Math.PI/180,R=6371000,dLat=rad(b.lat-a.lat),dLon=rad(b.lng-a.lng),v=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2,h=Math.max(0,Math.min(1,v));return 2*R*Math.atan2(Math.sqrt(h),Math.sqrt(1-h))}
   function bearing(a,b){const r=x=>x*Math.PI/180,dL=r(b.lng-a.lng),y=Math.sin(dL)*Math.cos(r(b.lat)),x=Math.cos(r(a.lat))*Math.sin(r(b.lat))-Math.sin(r(a.lat))*Math.cos(r(b.lat))*Math.cos(dL);return(Math.atan2(y,x)*180/Math.PI+360)%360}
   function fmtTime(s){s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
   function fmtDist(m){return m>=1000?(m/1000).toFixed(2)+" km":Math.round(m)+" m"}
@@ -160,7 +165,7 @@
   function updateIndicator(vertical,horizontal){const climb=Math.max(0,vertical),descent=Math.max(0,-vertical),forward=Math.max(0,horizontal);const vals=[["climb",climb],["forward",forward],["descent",descent],["backward",0]];for(const [key,val] of vals){const active=val>.15;$ (key+"Arrow").classList.toggle("active",active);$(key+"Speed").innerHTML=active?val.toFixed(1)+'<small>km/h</small>':""}}
   function setupActiveRoute(index){activeIndex=Math.max(0,Math.min(index,routes.length-1));activePoints=routePoints(routes[activeIndex]);if(!activePoints.length)return;const points=activePoints.map(p=>[p.lat,p.lng]);if(activeLine)map.removeLayer(activeLine);activeLine=L.polyline(points,{color:"#48e0dc",weight:4,opacity:.95}).addTo(map);cumulative=[0];for(let i=1;i<activePoints.length;i++)cumulative.push(cumulative[i-1]+distance(activePoints[i-1],activePoints[i]));duration=Math.max(0,activePoints[activePoints.length-1].time-activePoints[0].time);if(duration<=0)duration=Math.max(1,activePoints.length-1);frame=0;const select=$("routeSelect");select.value=String(activeIndex);$("timeline").value=0;$("currentTime").textContent="00:00";$("totalTime").textContent=fmtTime(duration);if(marker)map.removeLayer(marker);marker=L.marker(points[0],{icon:makeDroneIcon(activePoints.length>1?bearing(activePoints[0],activePoints[1]):0),zIndexOffset:1000,interactive:false}).addTo(map);updateAt(0);map.invalidateSize(true)}
   function pointAt(progress){const last=activePoints.length-1;if(last<=0)return{point:activePoints[0],index:0,t:0};const target=progress*last,index=Math.min(last-1,Math.floor(target)),t=target-index,a=activePoints[index],b=activePoints[index+1];return{point:{lat:interpolate(a,b,t,"lat"),lng:interpolate(a,b,t,"lng"),alt:interpolate(a,b,t,"alt"),speed:interpolate(a,b,t,"speed"),vertical:interpolate(a,b,t,"vertical"),time:interpolate(a,b,t,"time")},index,t}}
-  function updateAt(progress){if(!activePoints.length)return;const {point,index,t}=pointAt(Math.max(0,Math.min(1,progress))),home=activePoints[0],next=activePoints[Math.min(index+1,activePoints.length-1)],heading=bearing(point,next);if(marker){marker.setLatLng([point.lat,point.lng]);marker.setIcon(makeDroneIcon(heading))}const travelled=interpolate(cumulative[index]??0,cumulative[index+1]??cumulative[index]??0,t);$("distance").textContent=(travelled/1000).toFixed(2);$("altitude").textContent=Math.max(0,point.alt).toFixed(0);$("homeDistance").textContent=fmtDist(distance(home,point));updateIndicator(point.vertical,point.speed);const elapsed=duration*progress;$("currentTime").textContent=fmtTime(elapsed);$("timeline").value=Math.round(progress*1000)}
+  function updateAt(progress){if(!activePoints.length)return;const {point,index,t}=pointAt(Math.max(0,Math.min(1,progress))),home=activePoints[0],next=activePoints[Math.min(index+1,activePoints.length-1)],heading=bearing(point,next);if(marker){marker.setLatLng([point.lat,point.lng]);marker.setIcon(makeDroneIcon(heading))}const travelledRaw=interpolate(cumulative[index]??0,cumulative[index+1]??cumulative[index]??0,t),travelled=Number.isFinite(travelledRaw)?Math.max(0,travelledRaw):0;$("distance").textContent=(travelled/1000).toFixed(2);$("altitude").textContent=Math.max(0,point.alt).toFixed(0);$("homeDistance").textContent=fmtDist(distance(home,point));updateIndicator(point.vertical,point.speed);const elapsed=duration*progress;$("currentTime").textContent=fmtTime(elapsed);$("timeline").value=Math.round(progress*1000)}
   function setProgress(value){updateAt(value/1000)}
   function stop(){playing=false;$("playBtn").textContent="▶";$("playBtn").title="Oynat"}
   function tick(ts){if(!playing)return;if(!lastTick)lastTick=ts;const delta=(ts-lastTick)/1000*rate;lastTick=ts;const p=Math.min(1,frame+delta/Math.max(duration,.1));frame=p;updateAt(frame);if(frame>=1){stop();return}requestAnimationFrame(tick)}
