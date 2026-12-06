@@ -63,6 +63,51 @@
       .time{font-size:9px;min-width:34px}
       .status{top:48px;font-size:10px}
     }
+  
+    /* Uygulama içindeki sade dört yönlü hız göstergesinin web haritasındaki karşılığı */
+    .direction{
+      display:block;position:absolute;z-index:610;top:70px;right:8px;
+      width:190px;height:190px;background:transparent;border:0;border-radius:0;
+      box-shadow:none;backdrop-filter:none;pointer-events:none;
+    }
+    .direction .dir-label{display:none}
+    .direction .arrow{
+      position:absolute;width:24px;height:40px;color:rgba(225,237,244,.78);
+      display:flex;align-items:center;justify-content:center;
+      filter:drop-shadow(0 1px 2px #000);
+    }
+    .direction .arrow svg{width:24px;height:40px;overflow:visible}
+    .direction .arrow.active{color:#28dc7d;filter:drop-shadow(0 0 5px rgba(40,220,125,.55))}
+    .direction .arrow.down.active,.direction .arrow.left.active{color:#ff4b4b;filter:drop-shadow(0 0 5px rgba(255,75,75,.5))}
+    .direction .arrow.up{left:83px;top:23px}
+    .direction .arrow.right{left:137px;top:75px;transform:rotate(90deg)}
+    .direction .arrow.down{left:83px;top:127px;transform:rotate(180deg)}
+    .direction .arrow.left{left:29px;top:75px;transform:rotate(-90deg)}
+    .direction .drone{position:absolute;left:61px;top:67px;width:68px;height:56px;
+      filter:drop-shadow(0 1px 3px #000)}
+    .direction .speed{
+      position:absolute;min-width:42px;text-align:center;color:#fff;
+      font-size:11px;font-weight:700;line-height:1.05;text-shadow:0 1px 3px #000;
+      font-variant-numeric:tabular-nums;
+    }
+    .direction .speed small{display:block;font-size:8px;font-weight:500;color:#dce9ed}
+    .direction .speed.n{left:74px;top:2px}
+    .direction .speed.e{right:-2px;top:81px}
+    .direction .speed.s{left:74px;bottom:-1px}
+    .direction .speed.w{left:-2px;top:81px}
+    @media(max-width:600px){
+      .direction{width:142px;height:142px;top:58px;right:5px;transform:scale(.9);transform-origin:top right}
+      .direction .arrow.up{left:59px;top:15px}
+      .direction .arrow.right{left:111px;top:51px}
+      .direction .arrow.down{left:59px;top:87px}
+      .direction .arrow.left{left:7px;top:51px}
+      .direction .drone{left:37px;top:43px;width:68px;height:56px}
+      .direction .speed.n{left:50px;top:-3px}
+      .direction .speed.e{right:-9px;top:57px}
+      .direction .speed.s{left:50px;bottom:-8px}
+      .direction .speed.w{left:-9px;top:57px}
+    }
+
   </style>e>
 </head>
 <body>
