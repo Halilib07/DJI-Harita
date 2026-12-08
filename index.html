@@ -48,7 +48,8 @@
     input[type=range]{flex:1;min-width:0;accent-color:var(--cyan);height:3px;cursor:pointer}
     .drone-map-icon{background:transparent;border:0}
     .drone-map-icon .craft{width:30px;height:30px;transform-origin:50% 50%;filter:drop-shadow(0 1px 3px #000);transition:none}
-    .drone-map-icon .propeller{transform-box:fill-box;transform-origin:center;animation:propellerSpin 1.6s linear infinite}
+    .drone-map-icon .propeller{transform-box:fill-box;transform-origin:center;animation:propellerSpin 1.6s linear infinite;animation-play-state:paused}
+    .drone-map-icon .craft.spinning .propeller{animation-play-state:running}
     @keyframes propellerSpin{to{transform:rotate(360deg)}}
     .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#172a34;color:#edf4f6;border:1px solid #526873}
     .leaflet-popup-content{font-size:12px;line-height:1.55}
@@ -232,9 +233,10 @@
   }
   function updateAt(progress){if(!activePoints.length)return;progress=Math.max(0,Math.min(1,progress));const {point,index,t}=pointAt(progress),home=activePoints[0];updateDroneHeading(point);if(marker){marker.setLatLng([point.lat,point.lng]);const craft=marker.getElement()?.querySelector(".craft");if(craft)craft.style.transform="rotate("+droneHeading+"deg)"}if(followDrone)map.panTo([point.lat,point.lng],{animate:false});const segmentDistance=index<activePoints.length-1?distance(activePoints[index],activePoints[index+1])*t:0;const travelledRaw=(cumulative[index]??0)+segmentDistance;const travelled=Number.isFinite(travelledRaw)?Math.max(0,travelledRaw*distanceScale):0;setDistance(travelled);$("altitude").textContent=point.alt.toFixed(0);$("battery").textContent=point.battery>=0?Math.round(point.battery):"—";$("battery").style.color=point.battery<0?"#f1f6f8":point.battery<=20?"#ff6b6b":point.battery<=40?"#ffc16b":"#48e0a0";setHomeDistance(distance(home,point));updateIndicator(point.vertical,point.speed);const elapsed=duration*progress;$("currentTime").textContent=fmtTime(elapsed);$("timeline").value=Math.round(progress*1000)}
   function setProgress(value){updateAt(value/1000)}
-  function stop(){playing=false;$("playBtn").textContent="▶";$("playBtn").title="Oynat"}
+  function setPropellersSpinning(active){const craft=marker?.getElement()?.querySelector(".craft");if(craft)craft.classList.toggle("spinning",active)}
+  function stop(){playing=false;setPropellersSpinning(false);$("playBtn").textContent="▶";$("playBtn").title="Oynat"}
   function tick(ts){if(!playing)return;if(!lastTick)lastTick=ts;const delta=(ts-lastTick)/1000*rate;lastTick=ts;const p=Math.min(1,frame+delta/Math.max(duration,.1));frame=p;updateAt(frame);if(frame>=1){stop();return}requestAnimationFrame(tick)}
-  function togglePlay(){if(!activePoints.length)return;if(playing){stop();return}if(frame>=1)frame=0;playing=true;lastTick=0;$("playBtn").textContent="Ⅱ";$("playBtn").title="Duraklat";requestAnimationFrame(tick)}
+  function togglePlay(){if(!activePoints.length)return;if(playing){stop();return}if(frame>=1)frame=0;playing=true;setPropellersSpinning(true);lastTick=0;$("playBtn").textContent="Ⅱ";$("playBtn").title="Duraklat";requestAnimationFrame(tick)}
   function renderPoles(){poleLayers.forEach(x=>map.removeLayer(x));poleLayers=[];if(!showPoles)return;poles.forEach(p=>{const q=asPoint(p);if(!q)return;const og=String(p.type||"").toUpperCase()==="OG",m=L.circleMarker([q.lat,q.lng],{radius:5,color:"#fff",weight:1,fillColor:og?"#f97316":"#06b6d4",fillOpacity:.96}).addTo(map);m.bindPopup("<b>Direk "+safe(p.n)+"</b><br>Tür: "+safe(p.type)+"<br>ENH: "+safe(p.enh||"-"));poleLayers.push(m)})}
   function fitRoute(){if(!activePoints.length)return;const bounds=L.latLngBounds(activePoints.map(p=>[p.lat,p.lng]));if(bounds.isValid())map.fitBounds(bounds,{paddingTopLeft:[42,42],paddingBottomRight:[42,112],maxZoom:16,animate:false})}
   function toggleFollow(){if(!activePoints.length)return;followDrone=!followDrone;const button=$("fitBtn");button.classList.toggle("active",followDrone);button.setAttribute("aria-pressed",String(followDrone));button.title=followDrone?"Drone GPS takibini kapat":"Drone GPS takibini aç";if(followDrone){const {point}=pointAt(frame);map.panTo([point.lat,point.lng],{animate:false})}}
