@@ -98,6 +98,10 @@
     @keyframes arrowFlow{from{transform:translate(-64px,66px) scale(.96);opacity:.78}to{transform:translate(-64px,62px) scale(1.06);opacity:1}}
     @keyframes speedGlow{from{text-shadow:0 1px 3px #000,0 0 2px rgba(72,214,210,.25)}to{text-shadow:0 1px 3px #000,0 0 9px rgba(72,214,210,.9)}}
     .direction .arrow.active svg{animation:arrowFlow .55s ease-in-out infinite alternate}
+    /* TEST: yalnızca sağ/ileri okta gölge ve hareket animasyonunu kapat. */
+    .direction .arrow.right,
+    .direction .arrow.right.active{filter:none!important}
+    .direction .arrow.right.active svg{animation:none!important}
     .direction .speed:not(:empty){animation:speedGlow .8s ease-in-out infinite alternate}
     @media(prefers-reduced-motion:reduce){.direction .arrow.active svg,.direction .speed:not(:empty){animation:none}}
     .direction .speed.n{left:74px;top:2px}
